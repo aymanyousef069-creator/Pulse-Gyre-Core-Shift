@@ -42,41 +42,26 @@ jobs:
           img.save("icon-512.png")
           '
 
-      - name: Generate Keystore & Build Config
-        run: |
-          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/pulse_gyre_new.keystore" -alias pulsegyrenew -keyalg RSA -keysize 2048 -validity 10000 -storepass Pulse2026 -keypass Pulse2026 -dname "CN=PulseGyreNew, OU=Dev, O=Studio, L=Alexandria, S=Alexandria, C=EG"
-          cat <<EOF > "$GITHUB_WORKSPACE/build.json"
-          {
-            "android": {
-              "release": {
-                "keystore": "$GITHUB_WORKSPACE/pulse_gyre_new.keystore",
-                "storePassword": "Pulse2026",
-                "alias": "pulsegyrenew",
-                "password": "Pulse2026",
-                "keystoreType": ""
-              }
-            }
-          }
-          EOF
-
       - name: Build & Sign Clean Cordova APK
         run: |
           npm install -g cordova
-          cordova create app com.ayman.pulsegyre.ballgame "Pulse Gyre" --no-telemetry
+          cordova create app com.ayman.pulsegyre.ballgame.v2 "Pulse Gyre" --no-telemetry
           rm -rf app/www/*
           if [ -d "dist" ]; then cp -r dist/* app/www/; elif [ -d "build" ]; then cp -r build/* app/www/; else cp -r www/* app/www/; fi
           cp icon-512.png app/icon.png
           cd app
-          sed -i 's/version="1.0.0"/version="1.0.1" android-versionCode="10001"/g' config.xml
+          sed -i 's/version="1.0.0"/version="1.0.2" android-versionCode="10002"/g' config.xml
           sed -i 's/<\/widget>/<icon src="icon.png" \/><preference name="Orientation" value="portrait" \/><preference name="Fullscreen" value="true" \/><\/widget>/g' config.xml
           cordova platform add android@13.0.0 --no-telemetry
-          cordova build android --release --buildConfig="$GITHUB_WORKSPACE/build.json" -- --packageType=apk
-          cp platforms/android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/PulseGyre-Final.apk"
+          cordova build android --release -- --packageType=apk
+          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/pulse_v2.keystore" -alias pulsev2 -keyalg RSA -keysize 2048 -validity 10000 -storepass Pulse2026 -keypass Pulse2026 -dname "CN=PulseGyreV2, OU=Dev, O=Studio, L=Alexandria, S=Alexandria, C=EG"
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -v -p 4 platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$GITHUB_WORKSPACE/pulse_v2.keystore" --ks-key-alias pulsev2 --ks-pass pass:Pulse2026 --key-pass pass:Pulse2026 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$GITHUB_WORKSPACE/PulseGyre-V2.apk" aligned.apk
 
       - name: Upload Ready APK
         uses: actions/upload-artifact@v4
         with:
-          name: PulseGyre-Final-Package
+          name: PulseGyre-V2-Package
           path: |
-            PulseGyre-Final.apk
+            PulseGyre-V2.apk
             icon-512.png
