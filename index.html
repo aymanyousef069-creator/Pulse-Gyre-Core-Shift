@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pulse Gyre: Core Shift</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{background:#090a0f;overflow:hidden;font-family:sans-serif;touch-action:manipulation;color:#fff}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:absolute;top:0;left:0;width:100%;padding:20px;display:flex;justify-content:space-between;pointer-events:none}
+#sc{font-size:28px;font-weight:800;color:#66fcf1}
+#lv{font-size:13px;color:#aaa}
+#cb{font-size:15px;font-weight:bold;color:#ffd700;opacity:0}
+.ib{pointer-events:auto;background:#1f2833;border:1px solid #45a29e;color:#66fcf1;width:40px;height:40px;border-radius:50%;font-weight:bold}
+.md{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:85%;max-width:340px;background:#0d1117;border:2px solid #45a29e;border-radius:18px;padding:24px;text-align:center}
+.hd{display:none!important}
+h1{color:#66fcf1;font-size:28px;margin-bottom:8px}
+p{color:#ccc;font-size:14px;margin-bottom:16px}
+.bp{background:#66fcf1;color:#090a0f;border:none;padding:13px;font-size:17px;font-weight:800;border-radius:25px;width:100%;margin-bottom:8px}
+.bs{background:transparent;color:#66fcf1;border:1px solid #45a29e;padding:10px;font-size:14px;border-radius:25px;width:100%}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.sk{background:#1f2833;border:2px solid transparent;border-radius:10px;padding:10px;font-size:12px}
+.sk.sl{border-color:#66fcf1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+<div><div id="sc">0</div><div id="lv">LEVEL 1</div><div id="cb">COMBO x2</div></div>
+<div><button id="snd" class="ib">🔊</button> <button id="ps" class="ib hd">II</button></div>
+</div>
+<div id="m0" class="md">
+<h1>PULSE GYRE</h1>
+<p>Tap to shift tracks. Dodge Red Spikes, grab Gold Orbs & Blue Shields!</p>
+<p>Best: <b id="mb">0</b> | Orbs: <b id="mc" style="color:#ffd700">0</b></p>
+<button id="bStart" class="bp">PLAY</button>
+<button id="bShop" class="bs">SKINS</button>
+</div>
+<div id="m1" class="md hd">
+<h1>SKINS</h1><p>Orbs: <b id="sc2" style="color:#ffd700">0</b></p>
+<div class="sg" id="sg"></div>
+<button id="bBack" class="bs">BACK</button>
+</div>
+<div id="m2" class="md hd">
+<h1>PAUSED</h1><button id="bRes" class="bp">RESUME</button>
+</div>
+<div id="m3" class="md hd">
+<h1 style="color:#ff2e63">GAME OVER</h1>
+<p>Score: <b id="fs">0</b> | Best: <b id="fb">0</b></p>
+<button id="bRe" class="bp">RETRY</button>
+<button id="bMn" class="bs">MENU</button>
+</div>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d'),$=id=>document.getElementById(id);
+let W,H,CX,CY,OR,IR,st=0,sc=0,rc=0,lv=1,cb=1,ct=0,an=0,sp=.032,out=1,sh=0,sk=0,en=[],pt=[],tr=[],au,mt=0;
+const SK=[{i:'c',n:'Cyan',c:'#66fcf1',p:0},{i:'g',n:'Green',c:'#00ff88',p:50},{i:'p',n:'Pink',c:'#ff00ff',p:120},{i:'y',n:'Gold',c:'#ffaa00',p:250}];
+let sv=JSON.parse(localStorage.getItem('pgSv'))||{b:0,o:0,u:['c'],s:'c'};
+const save=()=>{localStorage.setItem('pgSv',JSON.stringify(sv));$('mb').innerText=sv.b;$('mc').innerText=$('sc2').innerText=sv.o};
+const snd=(f,t,d)=>{if(mt)return;if(!au)au=new(window.AudioContext||window.webkitAudioContext)();if(au.state=='suspended')au.resume();let o=au.createOscillator(),g=au.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.12,au.currentTime);g.gain.exponentialRampToValueAtTime(.001,au.currentTime+d);o.connect(g);g.connect(au.destination);o.start();o.stop(au.currentTime+d)};
+const rs=()=>{W=C.width=innerWidth;H=C.height=innerHeight;CX=W/2;CY=H/2;let m=Math.min(W,H);OR=m*.35;IR=m*.21};
+onresize=rs;rs();save();
+const spw=()=>{let a=an+Math.PI+(Math.random()*1.4-.7),r=Math.random(),t=r>.92&&!sh?'s':(r>.62?'c':'x');en.push({a,o:Math.random()>.5,t})};
+const prt=(x,y,c,n=12)=>{for(let i=0;i<n;i++)pt.push({x,y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,a:1,c})};
+const show=id=>{['m0','m1','m2','m3'].forEach(m=>$(m).classList.add('hd'));if(id)$(id).classList.remove('hd')};
+const go=()=>{sc=rc=ct=an=sh=0;lv=cb=out=st=1;sp=.032;en=[];pt=[];tr=[];$('sc').innerText=0;$('lv').innerText='LEVEL 1';$('cb').style.opacity=0;$('ps').classList.remove('hd');show();for(let i=0;i<4;i++)spw();requestAnimationFrame(lp)};
+const over=()=>{st=0;snd(110,'sawtooth',.4);sk=12;$('ps').classList.add('hd');if(sc>sv.b)sv.b=sc;sv.o+=rc;save();$('fs').innerText=sc;$('fb').innerText=sv.b;show('m3')};
+const shop=()=>{let g=$('sg');g.innerHTML='';SK.forEach(k=>{let u=sv.u.includes(k.i),s=sv.s==k.i,d=document.createElement('div');d.className='sk'+(s?' sl':'');d.innerHTML=`<div style="width:20px;height:20px;border-radius:50%;background:${k.c};margin:0 auto 5px"></div><b>${k.n}</b><br><span style="color:#ffd700">${s?'EQUIPPED':(u?'SELECT':k.p+' ORBS')}</span>`;d.onclick=()=>{if(u)sv.s=k.i;else if(sv.o>=k.p){sv.o-=k.p;sv.u.push(k.i);sv.s=k.i}snd(500,'sine',.1);save();shop()};g.appendChild(d)})};
+const tap=e=>{if(e.target.tagName=='BUTTON'||e.target.closest('.sk')||st!=1)return;out=!out;snd(420,'sine',.1);let r=out?OR:IR;prt(CX+Math.cos(an)*r,CY+Math.sin(an)*r,SK.find(k=>k.i==sv.s).c,8)};
+addEventListener('touchstart',tap,{passive:true});addEventListener('mousedown',tap);
+$('bStart').onclick=$('bRe').onclick=go;
+$('bShop').onclick=()=>{shop();show('m1')};
+$('bBack').onclick=$('bMn').onclick=()=>show('m0');
+$('ps').onclick=()=>{if(st==1){st=2;show('m2')}};
+$('bRes').onclick=()=>{st=1;show();requestAnimationFrame(lp)};
+$('snd').onclick=e=>{mt=!mt;e.target.innerText=mt?'🔇':'🔊'};
+function lp(){
+if(st!=1)return;
+X.save();if(sk>0){X.translate((Math.random()-.5)*10,(Math.random()-.5)*10);sk--}
+X.fillStyle='rgba(9,10,15,.35)';X.fillRect(0,0,W,H);
+let hue=(180+(lv-1)*35)%360;
+X.strokeStyle=`hsla(${hue},40%,25%,.8)`;X.lineWidth=4;
+[OR,IR].forEach(r=>{X.beginPath();X.arc(CX,CY,r,0,Math.PI*2);X.stroke()});
+if(cb>1&&--ct<=0){cb=1;$('cb').style.opacity=0}
+an+=sp;sp=Math.min(.068,.032+sc*.000035);
+let pr=out?OR:IR,px=CX+Math.cos(an)*pr,py=CY+Math.sin(an)*pr,pc=SK.find(k=>k.i==sv.s).c;
+tr.push({x:px,y:py});if(tr.length>8)tr.shift();
+tr.forEach((t,i)=>{X.fillStyle=pc;X.globalAlpha=i/20;X.beginPath();X.arc(t.x,t.y,i,0,Math.PI*2);X.fill()});X.globalAlpha=1;
+X.fillStyle=pc;X.beginPath();X.arc(px,py,12,0,Math.PI*2);X.fill();
+if(sh){X.strokeStyle='#00d2ff';X.lineWidth=3;X.beginPath();X.arc(px,py,18,0,Math.PI*2);X.stroke()}
+for(let i=en.length-1;i>=0;i--){
+let e=en[i],er=e.o?OR:IR,ex=CX+Math.cos(e.a)*er,ey=CY+Math.sin(e.a)*er;
+X.fillStyle=e.t=='x'?'#ff2e63':(e.t=='c'?'#ffd700':'#00d2ff');
+X.beginPath();X.arc(ex,ey,e.t=='x'?11:9,0,Math.PI*2);X.fill();
+if(Math.hypot(px-ex,py-ey)<21){
+if(e.t=='x'){if(sh){sh=0;snd(200,'sawtooth',.2);prt(ex,ey,'#00d2ff');en.splice(i,1);spw()}else{prt(px,py,'#ff2e63',20);X.restore();return over()}}
+else if(e.t=='c'){sc+=5*cb;rc++;cb=Math.min(5,cb+1);ct=140;snd(600+cb*70,'triangle',.15);prt(ex,ey,'#ffd700');$('cb').innerText='COMBO x'+cb;$('cb').style.opacity=1;en.splice(i,1);spw()}
+else{sh=1;sc+=10;snd(880,'sine',.25);prt(ex,ey,'#00d2ff');en.splice(i,1);spw()}
+}else if(an-e.a>Math.PI*1.65){if(e.t=='x')sc+=2;en.splice(i,1);spw()}
+$('sc').innerText=sc;let nl=Math.floor(sc/100)+1;if(nl>lv){lv=nl;$('lv').innerText='LEVEL '+lv;snd(750,'sine',.2)}
+}
+for(let i=pt.length-1;i>=0;i--){let p=pt[i];p.x+=p.vx;p.y+=p.vy;if((p.a-=.04)<=0)pt.splice(i,1);else{X.fillStyle=p.c;X.globalAlpha=p.a;X.fillRect(p.x,p.y,4,4);X.globalAlpha=1}}
+X.restore();requestAnimationFrame(lp)}
+</script>
+</body>
+</html>
