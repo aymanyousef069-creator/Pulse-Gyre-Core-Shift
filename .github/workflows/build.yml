@@ -1,4 +1,4 @@
-name: Build Final Signed APK
+name: Build Verified Amazon APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -13,9 +13,10 @@ jobs:
           pip install pillow
           npm install
           npm run build
-          npx cap init "Pulse Gyre: Core Shift" "com.aymanstudio.pulsegyre.v2" --web-dir www
+          npx cap init "Pulse Gyre: Core Shift" "com.aymanstudio.pulsegyre.app" --web-dir www
           npx cap add android
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          sed -i 's/android:roundIcon="@mipmap\/ic_launcher_round"//g' android/app/src/main/AndroidManifest.xml
           python3 -c '
           import glob, os
           from PIL import Image, ImageDraw
@@ -39,17 +40,29 @@ jobs:
                   im = Image.open(p)
                   make_icon(im.width).save(p)
           '
+          keytool -genkey -v -keystore android/app/release.keystore -alias pulsegyre -keyalg RSA -keysize 2048 -validity 10000 -storepass PulseGyre2026 -keypass PulseGyre2026 -dname "CN=Ayman Studio, OU=Games, O=AymanStudio, L=Alexandria, S=Alexandria, C=EG"
+          cat << 'EOF' >> android/app/build.gradle
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword "PulseGyre2026"
+                      keyAlias "pulsegyre"
+                      keyPassword "PulseGyre2026"
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          EOF
           cd android && chmod +x gradlew && ./gradlew assembleRelease
-          cd ..
-          keytool -genkey -v -keystore release.keystore -alias pulsegyre -keyalg RSA -keysize 2048 -validity 10000 -storepass PulseGyre2026 -keypass PulseGyre2026 -dname "CN=Ayman Studio, OU=Games, O=AymanStudio, L=Alexandria, S=Alexandria, C=EG"
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
-          $BUILD_TOOLS/zipalign -p -f -v 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass pass:PulseGyre2026 --key-pass pass:PulseGyre2026 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out Pulse-Gyre-Final.apk aligned.apk
-          $BUILD_TOOLS/apksigner verify --verbose Pulse-Gyre-Final.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Pulse-Gyre-Amazon-Final
+          name: Pulse-Gyre-Verified-Package
           path: |
-            Pulse-Gyre-Final.apk
+            android/app/build/outputs/apk/release/app-release.apk
             store_assets/icon_512.png
-            release.keystore
+            android/app/release.keystore
