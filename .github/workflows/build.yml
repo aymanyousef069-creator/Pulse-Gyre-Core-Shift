@@ -39,10 +39,16 @@ jobs:
                   im = Image.open(p)
                   make_icon(im.width).save(p)
           '
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          keytool -genkey -v -keystore release.keystore -alias pulsekey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=PulseGyre, OU=Dev, O=Ochre, L=Cairo, S=Cairo, C=EG"
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks ../release.keystore --ks-key-alias pulsekey --ks-pass pass:123456 --key-pass pass:123456 --out app-release-signed.apk app-release-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Pulse-Gyre-APK-Final
+          name: Pulse-Gyre-Amazon-Ready
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app-release-signed.apk
             store_assets/icon_512.png
