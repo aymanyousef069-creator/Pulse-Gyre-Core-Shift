@@ -6,41 +6,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: 'temurin', java-version: '17' }
       - run: |
+          pip install pillow
           npm install
           npm run build
           npx cap init "Pulse Gyre" "com.pulsegyre.game" --web-dir www
           npx cap add android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           python3 -c '
           import glob, os
           from PIL import Image, ImageDraw
-          def make_icon(size, pad=0):
+          def make_icon(size):
               img = Image.new("RGBA", (size, size), (9, 10, 15, 255))
               d = ImageDraw.Draw(img)
               c = size // 2
-              r1 = int((size // 2 - pad) * 0.78)
-              r2 = int((size // 2 - pad) * 0.48)
-              w = max(2, size // 28)
+              r1 = int(size * 0.38)
+              r2 = int(size * 0.23)
+              w = max(2, size // 26)
               d.ellipse([c-r1, c-r1, c+r1, c+r1], outline=(69, 162, 158, 255), width=w)
               d.ellipse([c-r2, c-r2, c+r2, c+r2], outline=(31, 40, 51, 255), width=w)
-              br = max(4, size // 12)
+              br = max(4, size // 11)
               d.ellipse([c+r1-br, c-br, c+r1+br, c+br], fill=(102, 252, 241, 255))
               d.ellipse([c-r2-br, c-br, c-r2+br, c+br], fill=(255, 46, 99, 255))
               return img
           os.makedirs("store_assets", exist_ok=True)
-          make_icon(512, 20).save("store_assets/icon_512.png")
-          for p in glob.glob("android/app/src/main/res/mipmap-*/ic_launcher*.png"):
-              im = Image.open(p)
-              pad = im.width // 6 if "foreground" in p else 10
-              make_icon(im.width, pad).save(p)
+          make_icon(512).save("store_assets/icon_512.png")
+          for ext in ("png", "webp"):
+              for p in glob.glob(f"android/app/src/main/res/mipmap-*/ic_launcher*.{ext}"):
+                  im = Image.open(p)
+                  make_icon(im.width).save(p)
           '
           cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Pulse-Gyre-APK-With-Icon
+          name: Pulse-Gyre-APK-Final
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             store_assets/icon_512.png
