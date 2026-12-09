@@ -13,7 +13,7 @@ jobs:
           pip install pillow
           npm install
           npm run build
-          npx cap init "Pulse Gyre" "com.pulsegyre.game" --web-dir www
+          npx cap init "Pulse Gyre" "com.pulsegyre.coreshift.game" --web-dir www
           npx cap add android
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           python3 -c '
@@ -45,7 +45,7 @@ jobs:
           ./gradlew assembleRelease
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           "$BUILD_TOOLS/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks ../release.keystore --ks-key-alias pulsekey --ks-pass pass:123456 --key-pass pass:123456 --out app-release-signed.apk app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks ../release.keystore --ks-key-alias pulsekey --ks-pass pass:123456 --key-pass pass:123456 --v1-signing-enabled true --v2-signing-enabled true --out app-release-signed.apk app-release-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Pulse-Gyre-Amazon-Ready
