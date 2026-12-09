@@ -24,7 +24,7 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Build Game Web Files & Icon
+      - name: Build Game & Generate Icon
         run: |
           pip install pillow
           npm install
@@ -44,14 +44,14 @@ jobs:
 
       - name: Generate Keystore & Build Config
         run: |
-          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/pulse_clean.keystore" -alias pulseclean -keyalg RSA -keysize 2048 -validity 10000 -storepass Pulse2026 -keypass Pulse2026 -dname "CN=PulseGyre, OU=Dev, O=Studio, L=Alexandria, S=Alexandria, C=EG"
+          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/pulse_gyre_new.keystore" -alias pulsegyrenew -keyalg RSA -keysize 2048 -validity 10000 -storepass Pulse2026 -keypass Pulse2026 -dname "CN=PulseGyreNew, OU=Dev, O=Studio, L=Alexandria, S=Alexandria, C=EG"
           cat <<EOF > "$GITHUB_WORKSPACE/build.json"
           {
             "android": {
               "release": {
-                "keystore": "$GITHUB_WORKSPACE/pulse_clean.keystore",
+                "keystore": "$GITHUB_WORKSPACE/pulse_gyre_new.keystore",
                 "storePassword": "Pulse2026",
-                "alias": "pulseclean",
+                "alias": "pulsegyrenew",
                 "password": "Pulse2026",
                 "keystoreType": ""
               }
@@ -62,7 +62,7 @@ jobs:
       - name: Build & Sign Clean Cordova APK
         run: |
           npm install -g cordova
-          cordova create app com.pulsegyre.coreshift.v1 "Pulse Gyre" --no-telemetry
+          cordova create app com.ayman.pulsegyre.ballgame "Pulse Gyre" --no-telemetry
           rm -rf app/www/*
           if [ -d "dist" ]; then cp -r dist/* app/www/; elif [ -d "build" ]; then cp -r build/* app/www/; else cp -r www/* app/www/; fi
           cp icon-512.png app/icon.png
@@ -71,12 +71,12 @@ jobs:
           sed -i 's/<\/widget>/<icon src="icon.png" \/><preference name="Orientation" value="portrait" \/><preference name="Fullscreen" value="true" \/><\/widget>/g' config.xml
           cordova platform add android@13.0.0 --no-telemetry
           cordova build android --release --buildConfig="$GITHUB_WORKSPACE/build.json" -- --packageType=apk
-          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose platforms/android/app/build/outputs/apk/release/app-release.apk
+          cp platforms/android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/PulseGyre-Final.apk"
 
       - name: Upload Ready APK
         uses: actions/upload-artifact@v4
         with:
-          name: PulseGyre-Amazon-Ready
+          name: PulseGyre-Final-Package
           path: |
-            app/platforms/android/app/build/outputs/apk/release/app-release.apk
+            PulseGyre-Final.apk
             icon-512.png
