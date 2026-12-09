@@ -39,15 +39,13 @@ jobs:
                   im = Image.open(p)
                   make_icon(im.width).save(p)
           '
-          keytool -genkey -v -keystore release.keystore -alias pulsegyre -keyalg RSA -keysize 2048 -validity 10000 -storepass PulseGyre2026 -keypass PulseGyre2026 -dname "CN=Ayman Studio, OU=Games, O=AymanStudio, L=Alexandria, S=Alexandria, C=EG"
-          cd android && chmod +x gradlew && ./gradlew assembleRelease
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
-          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk ../app-release-aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks ../release.keystore --ks-pass pass:PulseGyre2026 --key-pass pass:PulseGyre2026 --out ../Pulse-Gyre-Release-Signed.apk ../app-release-aligned.apk
+          keytool -genkey -v -keystore android/app/release.keystore -alias pulsegyre -keyalg RSA -keysize 2048 -validity 10000 -storepass PulseGyre2026 -keypass PulseGyre2026 -dname "CN=Ayman Studio, OU=Games, O=AymanStudio, L=Alexandria, S=Alexandria, C=EG"
+          cd android && chmod +x gradlew
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$PWD/app/release.keystore -Pandroid.injected.signing.store.password=PulseGyre2026 -Pandroid.injected.signing.key.alias=pulsegyre -Pandroid.injected.signing.key.password=PulseGyre2026
       - uses: actions/upload-artifact@v4
         with:
           name: Amazon-Ready-Release-Package
           path: |
-            Pulse-Gyre-Release-Signed.apk
+            android/app/build/outputs/apk/release/app-release.apk
             store_assets/icon_512.png
-            release.keystore
+            android/app/release.keystore
